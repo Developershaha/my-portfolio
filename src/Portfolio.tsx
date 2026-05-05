@@ -1,209 +1,499 @@
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
+import {
+  STATS,
+  PROJECTS,
+  NAV_LINKS,
+  EXPERIENCE_BULLETS,
+  SKILL_COLORS,
+  SKILLS,
+} from "./data/data";
+
+function useInView(ref) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVisible(true); }, { threshold: 0.15 });
+    if (ref.current) obs.observe(ref.current);
+    return () => obs.disconnect();
+  }, []);
+  return visible;
+}
+
+function FadeIn({ children, delay = 0, className = "" }) {
+  const ref = useRef();
+  const visible = useInView(ref);
+  return (
+    <div ref={ref} className={className} style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(32px)", transition: `opacity 0.6s ease ${delay}s, transform 0.6s ease ${delay}s` }}>
+      {children}
+    </div>
+  );
+}
+
+function SectionLabel({ children }) {
+  return <p className="text-xs font-semibold tracking-[0.18em] uppercase text-violet-400 mb-3">{children}</p>;
+}
+
+function SectionTitle({ children }) {
+  return <h2 className="font-bold text-3xl md:text-4xl tracking-tight text-white mb-10">{children}</h2>;
+}
 
 export default function Portfolio() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("about");
+  const [typedText, setTypedText] = useState("");
+  const titles = ["Full-Stack Developer", "React.js Expert", "Spring Boot Engineer", "UI Performance Optimizer"];
+  const [titleIdx, setTitleIdx] = useState(0);
+  const [charIdx, setCharIdx] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const current = titles[titleIdx];
+    let timeout;
+    if (!deleting && charIdx < current.length) {
+      timeout = setTimeout(() => { setTypedText(current.slice(0, charIdx + 1)); setCharIdx(c => c + 1); }, 80);
+    } else if (!deleting && charIdx === current.length) {
+      timeout = setTimeout(() => setDeleting(true), 1800);
+    } else if (deleting && charIdx > 0) {
+      timeout = setTimeout(() => { setTypedText(current.slice(0, charIdx - 1)); setCharIdx(c => c - 1); }, 40);
+    } else if (deleting && charIdx === 0) {
+      setDeleting(false);
+      setTitleIdx(i => (i + 1) % titles.length);
+    }
+    return () => clearTimeout(timeout);
+  }, [charIdx, deleting, titleIdx]);
+
+  useEffect(() => {
+    const handler = () => {
+      const sections = NAV_LINKS.map(n => n.toLowerCase());
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 120 && rect.bottom >= 120) { setActiveSection(id); break; }
+        }
+      }
+    };
+    window.addEventListener("scroll", handler);
+    return () => window.removeEventListener("scroll", handler);
+  }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-black text-white font-sans">
+    <div className="min-h-screen bg-[#030712] text-white font-sans antialiased overflow-x-hidden">
 
-      {/* HEADER */}
-      <header className="bg-black/40 backdrop-blur sticky top-0 z-50 border-b border-gray-800">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 py-4 flex justify-between items-center">
-          <h1 className="text-lg md:text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-            Shahaji Kokane
-          </h1>
+      {/* ANIMATED BG */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-violet-600/10 rounded-full blur-[120px]" />
+        <div className="absolute top-1/3 right-1/4 w-80 h-80 bg-cyan-600/8 rounded-full blur-[100px]" />
+        <div className="absolute bottom-1/4 left-1/3 w-72 h-72 bg-pink-600/8 rounded-full blur-[100px]" />
+        <div className="absolute inset-0" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.03) 1px, transparent 0)", backgroundSize: "32px 32px" }} />
+      </div>
 
-          <nav className="hidden md:flex space-x-6 text-sm">
-            <a href="#about" className="hover:text-blue-400">About</a>
-            <a href="#skills" className="hover:text-purple-400">Skills</a>
-            <a href="#experience" className="hover:text-pink-400">Experience</a>
-            <a href="#projects" className="hover:text-blue-400">Projects</a>
-            <a href="#contact" className="hover:text-purple-400">Contact</a>
+      {/* NAV */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#030712]/80 backdrop-blur-xl border-b border-white/5">
+        <div className="max-w-6xl mx-auto px-5 md:px-8 py-4 flex items-center justify-between">
+          <span className="font-black text-xl bg-gradient-to-r from-violet-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent tracking-tight">SK.</span>
+          <nav className="hidden md:flex items-center gap-1">
+            {NAV_LINKS.map(link => (
+              <a key={link} href={`#${link.toLowerCase()}`}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${activeSection === link.toLowerCase() ? "text-white bg-white/8" : "text-slate-400 hover:text-white hover:bg-white/5"}`}>
+                {link}
+              </a>
+            ))}
           </nav>
-
-          <button className="md:hidden" onClick={() => setMenuOpen(!menuOpen)}>
-            ☰
+          <a href="mailto:shahaji.kokane.dev@gmail.com"
+            className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-violet-500/25">
+            Hire Me
+          </a>
+          <button className="md:hidden text-slate-400 hover:text-white" onClick={() => setMenuOpen(!menuOpen)}>
+            <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              {menuOpen ? <path d="M6 18L18 6M6 6l12 12" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+            </svg>
           </button>
         </div>
-
         {menuOpen && (
-          <div className="md:hidden px-6 pb-4 space-y-3 bg-black/70">
-            <a href="#about" className="block">About</a>
-            <a href="#skills" className="block">Skills</a>
-            <a href="#experience" className="block">Experience</a>
-            <a href="#projects" className="block">Projects</a>
-            <a href="#contact" className="block">Contact</a>
+          <div className="md:hidden px-5 pb-5 flex flex-col gap-1 border-t border-white/5 pt-3">
+            {NAV_LINKS.map(link => (
+              <a key={link} href={`#${link.toLowerCase()}`} onClick={() => setMenuOpen(false)}
+                className="px-4 py-3 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">{link}</a>
+            ))}
           </div>
         )}
       </header>
 
       {/* HERO */}
-      <section className="text-center py-20 md:py-28 px-4 relative">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 blur-3xl"></div>
+      <section className="relative z-10 min-h-screen flex items-center justify-center text-center px-5 pt-20">
+        <div className="max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-violet-500/30 bg-violet-500/5 text-violet-300 text-xs font-semibold tracking-widest uppercase mb-8">
+            <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
+            Open to Opportunities · Pune, India
+          </div>
 
-        <motion.img
-          src="https://avatars.githubusercontent.com/u/1?v=4"
-          alt="profile"
-          className="w-24 h-24 md:w-32 md:h-32 rounded-full mx-auto mb-6 border-4 border-purple-500"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        />
+          <h1 className="text-5xl md:text-7xl font-black tracking-tight leading-[1.0] mb-6">
+            <span className="text-white">Hi, I'm </span>
+            <span className="bg-gradient-to-r from-violet-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent">Shahaji</span>
+          </h1>
 
-        <h2 className="text-3xl md:text-5xl font-bold mb-4">
-          Hi, I'm{" "}
-          <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-            Shahaji
-          </span>{" "}
-          👋
-        </h2>
+          <div className="h-12 flex items-center justify-center mb-6">
+            <span className="text-xl md:text-2xl font-medium text-slate-300">
+              {typedText}<span className="animate-pulse text-violet-400">|</span>
+            </span>
+          </div>
 
-        <p className="text-sm md:text-lg text-gray-300">
-          🚀 Full Stack Developer | React | Java | Spring Boot
-        </p>
+          <p className="text-slate-400 text-base md:text-lg leading-relaxed max-w-xl mx-auto mb-10">
+            Full-Stack Developer with <span className="text-white font-medium">3+ years</span> building enterprise healthcare platforms using React.js, Java & Spring Boot.
+          </p>
 
-        <p className="max-w-xl mx-auto mt-4 text-gray-400 text-sm md:text-base">
-          Building scalable web applications, optimizing performance, and delivering clean UI with strong backend systems.
-        </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="mailto:shahaji.kokane.dev@gmail.com"
+              className="px-7 py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 transition-all duration-200 hover:scale-105 hover:shadow-xl hover:shadow-violet-500/30">
+              Get in Touch
+            </a>
+            <a href="https://github.com/Developershaha" target="_blank" rel="noreferrer"
+              className="px-7 py-3 rounded-xl font-semibold text-sm border border-white/10 text-slate-300 hover:text-white hover:border-white/20 hover:bg-white/5 transition-all duration-200">
+              GitHub →
+            </a>
+            <a href="https://linkedin.com/in/shahaji-kokane" target="_blank" rel="noreferrer"
+              className="px-7 py-3 rounded-xl font-semibold text-sm border border-white/10 text-slate-300 hover:text-white hover:border-white/20 hover:bg-white/5 transition-all duration-200">
+              LinkedIn →
+            </a>
+          </div>
 
-        <div className="mt-6 flex flex-col md:flex-row justify-center gap-4">
-          <a
-            href="/resume.pdf"
-            className="bg-gradient-to-r from-blue-500 to-purple-500 px-6 py-2 rounded-xl hover:scale-105 transition"
-          >
-            Download Resume
-          </a>
-          <a
-            href="https://github.com/Developershaha"
-            target="_blank"
-            className="border border-gray-600 px-6 py-2 rounded-xl hover:bg-white hover:text-black transition"
-          >
-            GitHub
-          </a>
+          {/* Scroll hint */}
+          <div className="mt-20 flex flex-col items-center gap-2 text-slate-600 text-xs">
+            <span>Scroll to explore</span>
+            <div className="w-px h-10 bg-gradient-to-b from-slate-600 to-transparent animate-bounce" />
+          </div>
         </div>
       </section>
 
       {/* STATS */}
-      <section className="py-12 md:py-16 px-4">
-        <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { value: "3+", label: "Years Experience" },
-            { value: "10+", label: "Projects Built" },
-            { value: "40%", label: "Performance Boost" },
-            { value: "60%", label: "API Optimization" },
-          ].map((item) => (
-            <div className="bg-black/40 border border-gray-800 p-4 rounded-xl text-center">
-              <h4 className="text-xl md:text-2xl font-bold text-blue-400">{item.value}</h4>
-              <p className="text-gray-400 text-xs md:text-sm">{item.label}</p>
-            </div>
+      <section className="relative z-10 border-y border-white/5 bg-white/[0.02]">
+        <div className="max-w-6xl mx-auto px-5 md:px-8 py-10 grid grid-cols-2 md:grid-cols-4 gap-0 divide-x divide-y md:divide-y-0 divide-white/5">
+          {STATS.map((s, i) => (
+            <FadeIn key={s.label} delay={i * 0.1} className="px-6 py-5 text-center">
+              <div className={`text-3xl font-black bg-gradient-to-br ${s.color} bg-clip-text text-transparent mb-1`}>{s.value}</div>
+              <div className="text-slate-500 text-xs font-medium">{s.label}</div>
+            </FadeIn>
           ))}
         </div>
       </section>
 
       {/* ABOUT */}
-      <section id="about" className="max-w-4xl mx-auto py-12 px-4">
-        <h3 className="text-2xl md:text-3xl font-semibold mb-4">About Me</h3>
-        <p className="text-gray-300 leading-relaxed text-sm md:text-base">
-          Full Stack Developer with 3+ years of experience building scalable and high-performance applications using React.js, Java, and Spring Boot. 
-          Strong expertise in UI development, REST APIs, and performance optimization.
-        </p>
+      <section id="about" className="relative z-10 py-24 px-5 md:px-8">
+        <div className="max-w-6xl mx-auto">
+          <FadeIn>
+            <SectionLabel>Who I am</SectionLabel>
+            <SectionTitle>About Me</SectionTitle>
+          </FadeIn>
+          <div className="grid md:grid-cols-2 gap-12 items-start">
+            <FadeIn delay={0.1}>
+              <p className="text-slate-400 text-base leading-relaxed mb-5">
+                Full-Stack Developer with <span className="text-white font-medium">3+ years of experience</span> building scalable, high-performance web applications using ReactJS, Spring Boot, Java, and MySQL.
+              </p>
+              <p className="text-slate-400 text-base leading-relaxed mb-5">
+                Currently at <span className="text-violet-300 font-medium">Riomed, Pune</span> working on <span className="text-white font-medium">Cellma Flex</span> and <span className="text-white font-medium">Cellma User</span> — enterprise healthcare platforms supporting clinicians, hospital administrators, and patients.
+              </p>
+              <p className="text-slate-400 text-base leading-relaxed">
+                Passionate about <span className="text-cyan-300 font-medium">performance optimization</span>, clean UI design, and owning features end-to-end in Agile environments.
+              </p>
+            </FadeIn>
+            <FadeIn delay={0.2} className="flex flex-col gap-3">
+              {[
+                { icon: "📧", label: "Email", val: "shahaji.kokane.dev@gmail.com", color: "text-violet-300" },
+                { icon: "📱", label: "Phone", val: "+91 90496 54647", color: "text-cyan-300" },
+                { icon: "📍", label: "Location", val: "Pune, India", color: "text-pink-300" },
+                { icon: "🎓", label: "Education", val: "B.Tech + PG-DAC (CDAC)", color: "text-amber-300" },
+              ].map(({ icon, label, val, color }) => (
+                <div key={label} className="flex items-center gap-4 p-4 rounded-xl border border-white/5 bg-white/[0.02] hover:border-white/10 hover:bg-white/[0.04] transition-all duration-200 group">
+                  <span className="text-lg w-7 text-center">{icon}</span>
+                  <div>
+                    <div className="text-slate-500 text-xs uppercase tracking-wider mb-0.5">{label}</div>
+                    <div className={`text-sm font-medium ${color}`}>{val}</div>
+                  </div>
+                </div>
+              ))}
+            </FadeIn>
+          </div>
+        </div>
       </section>
 
       {/* SKILLS */}
-      <section id="skills" className="py-12 px-4 bg-black/30">
-        <div className="max-w-5xl mx-auto">
-          <h3 className="text-2xl md:text-3xl font-semibold mb-6">Tech Stack</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {[
-              "React.js","JavaScript","TypeScript","Redux Toolkit",
-              "Spring Boot","Java","MySQL","Docker",
-              "AWS","Git","Axios","REST APIs"
-            ].map((skill) => (
-              <div className="bg-black/40 border border-gray-700 p-3 rounded-lg text-center hover:scale-105 transition">
-                {skill}
+      <section id="skills" className="relative z-10 py-24 px-5 md:px-8 bg-white/[0.015] border-y border-white/5">
+        <div className="max-w-6xl mx-auto">
+          <FadeIn>
+            <SectionLabel>What I work with</SectionLabel>
+            <SectionTitle>Tech Stack</SectionTitle>
+          </FadeIn>
+          {Object.entries(SKILLS).map(([category, skills], ci) => (
+            <FadeIn key={category} delay={ci * 0.1} className="mb-10 last:mb-0">
+              <div className="flex items-center gap-3 mb-4">
+                <span className={`text-xs font-bold tracking-[0.15em] uppercase ${ci === 0 ? "text-violet-400" : ci === 1 ? "text-cyan-400" : "text-pink-400"}`}>{category}</span>
+                <div className="flex-1 h-px bg-white/5" />
               </div>
+              <div className="flex flex-wrap gap-2">
+                {skills.map((skill, si) => (
+                  <span key={skill}
+                    className={`px-4 py-2 rounded-lg border border-white/8 bg-white/[0.03] text-slate-400 text-sm font-medium cursor-default transition-all duration-200 ${SKILL_COLORS[si % SKILL_COLORS.length]}`}>
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </FadeIn>
+          ))}
+        </div>
+      </section>
+
+      {/* EXPERIENCE */}
+      <section id="experience" className="relative z-10 py-24 px-5 md:px-8">
+        <div className="max-w-6xl mx-auto">
+          <FadeIn>
+            <SectionLabel>Where I've worked</SectionLabel>
+            <SectionTitle>Experience</SectionTitle>
+          </FadeIn>
+          <FadeIn delay={0.1}>
+            <div className="relative rounded-2xl border border-white/8 bg-white/[0.02] p-8 overflow-hidden">
+              {/* gradient left bar */}
+              <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-violet-500 via-pink-500 to-cyan-500 rounded-l-2xl" />
+              {/* glow */}
+              <div className="absolute -top-20 -right-20 w-64 h-64 bg-violet-600/5 rounded-full blur-[80px] pointer-events-none" />
+
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
+                <div>
+                  <h3 className="text-xl font-bold text-white mb-1">Software Engineer</h3>
+                  <div className="text-violet-400 font-semibold text-sm">Riomed · Pune, India</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-slate-400 text-sm">May 2023 – Present</div>
+                  <div className="text-cyan-400 text-sm font-semibold">3 Years</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 mb-6 px-4 py-3 rounded-xl bg-violet-500/5 border border-violet-500/15">
+                <span className="text-violet-300 text-sm">🏥</span>
+                <span className="text-sm text-violet-300 font-medium">Cellma Flex & Cellma User</span>
+                <span className="text-slate-500 text-xs ml-1">— Enterprise healthcare platforms (React, Spring Boot, MySQL)</span>
+              </div>
+
+              <ul className="flex flex-col gap-3">
+                {EXPERIENCE_BULLETS.map((b, i) => (
+                  <li key={i} className="flex gap-3 text-sm text-slate-400 leading-relaxed group">
+                    <span className="text-violet-400 font-bold mt-0.5 flex-shrink-0 group-hover:text-pink-400 transition-colors">→</span>
+                    <span className="group-hover:text-slate-300 transition-colors">{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* PROJECTS */}
+      <section id="projects" className="relative z-10 py-24 px-5 md:px-8 bg-white/[0.015] border-y border-white/5">
+        <div className="max-w-6xl mx-auto">
+          <FadeIn>
+            <SectionLabel>What I've built</SectionLabel>
+            <SectionTitle>Projects</SectionTitle>
+          </FadeIn>
+          <div className="grid md:grid-cols-2 gap-5">
+            {PROJECTS.map((p, i) => (
+              <FadeIn key={p.name} delay={i * 0.15}>
+                {/* <div className={`group relative rounded-2xl border border-white/8 bg-white/[0.02] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl ${p.border} ${p.glow}`}>
+                  <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${p.accent} opacity-0 group-hover:opacity-[0.04] transition-opacity duration-300`} />
+
+                  <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-5 ${p.tagColor}`}>
+                    {p.tag}
+                  </div>
+
+                  <h3 className={`font-black text-xl mb-3 bg-gradient-to-r ${p.accent} bg-clip-text text-transparent`}>{p.name}</h3>
+                  <p className="text-slate-400 text-sm leading-relaxed mb-5">{p.desc}</p>
+
+                  <div className="flex flex-wrap gap-2 mb-6">
+                    {p.tech.map(t => (
+                      <span key={t} className="px-3 py-1 rounded-lg bg-white/5 border border-white/8 text-slate-400 text-xs font-medium">{t}</span>
+                    ))}
+                  </div>
+
+                  <a href={p.link} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1.5 text-sm font-semibold bg-gradient-to-r ${p.accent} bg-clip-text text-transparent hover:gap-2.5 transition-all duration-200`}>
+                    View on GitHub <span>→</span>
+                  </a>
+                </div> */}
+                <a
+                  href={p.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block"
+                >
+                  <div className={`group relative rounded-2xl border border-white/8 bg-white/[0.02] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl ${p.border} ${p.glow}`}>
+
+                    <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${p.accent} opacity-0 group-hover:opacity-[0.04] transition-opacity duration-300`} />
+
+                    <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold mb-5 ${p.tagColor}`}>
+                      {p.tag}
+                    </div>
+
+                    <h3 className={`font-black text-xl mb-3 bg-gradient-to-r ${p.accent} bg-clip-text text-transparent`}>
+                      {p.name}
+                    </h3>
+
+                    <p className="text-slate-400 text-sm leading-relaxed mb-5">
+                      {p.desc}
+                    </p>
+
+                    <div className="flex flex-wrap gap-2 mb-6">
+                      {p.tech.map(t => (
+                        <span key={t} className="px-3 py-1 rounded-lg bg-white/5 border border-white/8 text-slate-400 text-xs font-medium">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+
+                    <span className="text-sm font-semibold text-violet-400">
+                      View on GitHub →
+                    </span>
+
+                  </div>
+                </a>
+              </FadeIn>
             ))}
           </div>
         </div>
       </section>
 
-      {/* EXPERIENCE */}
-      <section id="experience" className="max-w-5xl mx-auto py-12 px-4">
-        <h3 className="text-2xl md:text-3xl font-semibold mb-6">Experience</h3>
-
-        <div className="bg-black/40 p-6 rounded-xl border border-gray-700">
-          <h4 className="text-lg md:text-xl font-bold">Software Engineer - Riomed</h4>
-          <p className="text-gray-400 text-sm">May 2023 - Present | Pune</p>
-
-          <ul className="list-disc pl-5 mt-4 text-gray-300 text-sm md:text-base space-y-2">
-            <li>Improved performance by 40% using optimization techniques</li>
-            <li>Reduced API calls by 60% using caching and debouncing</li>
-            <li>Built scalable UI using React & Material UI</li>
-            <li>Developed REST APIs using Spring Boot</li>
-            <li>Implemented JWT & OAuth authentication</li>
-          </ul>
-        </div>
-      </section>
-
-      {/* PROJECTS */}
-      <section id="projects" className="py-12 px-4 bg-black/30">
-        <div className="max-w-5xl mx-auto">
-          <h3 className="text-2xl md:text-3xl font-semibold mb-6">Projects</h3>
-
-          <div className="grid md:grid-cols-2 gap-4">
-
-            <div className="bg-black/40 p-5 rounded-xl border border-gray-700 hover:scale-105 transition">
-              <h4 className="font-bold text-lg text-blue-400">StreamTube</h4>
-              <p className="text-sm mt-2 text-gray-300">
-                YouTube-like app with live chat, debounced search, and Redux caching.
-              </p>
-              <div className="mt-3 flex gap-3 text-sm">
-                <a href="#" className="text-blue-400">Live</a>
-                <a href="https://github.com/Developershaha" target="_blank" className="text-gray-400">GitHub</a>
-              </div>
-            </div>
-
-            <div className="bg-black/40 p-5 rounded-xl border border-gray-700 hover:scale-105 transition">
-              <h4 className="font-bold text-lg text-purple-400">MovieWatchlist</h4>
-              <p className="text-sm mt-2 text-gray-300">
-                Firebase-based movie app with authentication and watchlist features.
-              </p>
-              <div className="mt-3 flex gap-3 text-sm">
-                <a href="#" className="text-blue-400">Live</a>
-                <a href="https://github.com/Developershaha" target="_blank" className="text-gray-400">GitHub</a>
-              </div>
-            </div>
-
+      {/* EDUCATION */}
+      <section id="education" className="relative z-10 py-24 px-5 md:px-8">
+        <div className="max-w-6xl mx-auto">
+          <FadeIn>
+            <SectionLabel>Academic background</SectionLabel>
+            <SectionTitle>Education</SectionTitle>
+          </FadeIn>
+          <div className="grid md:grid-cols-2 gap-5">
+            {[
+              {
+                icon: "🎓", degree: "Bachelor of Technology (B.E.)",
+                school: "D.Y. Patil College of Engineering, Akurdi",
+                year: "2018 – 2022",
+                color: "from-violet-600 to-indigo-600",
+                glow: "hover:shadow-violet-500/20",
+                border: "hover:border-violet-500/30",
+              },
+              {
+                icon: "🏫", degree: "PG-DAC (Post Graduate Diploma)",
+                school: "Soft Polynomials (I) Pvt. Ltd., CDAC ATC Nagpur",
+                year: "2022 – 2023 · Java, Spring Boot, React, Full-Stack",
+                color: "from-cyan-600 to-teal-600",
+                glow: "hover:shadow-cyan-500/20",
+                border: "hover:border-cyan-500/30",
+              },
+            ].map((edu) => (
+              <FadeIn key={edu.degree} delay={0.1}>
+                <div className={`group relative rounded-2xl border border-white/8 bg-white/[0.02] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl ${edu.glow} ${edu.border}`}>
+                  <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${edu.color} opacity-0 group-hover:opacity-[0.04] transition-opacity`} />
+                  <div className="text-3xl mb-4">{edu.icon}</div>
+                  <h3 className={`font-bold text-base text-white mb-1.5 bg-gradient-to-r ${edu.color} bg-clip-text text-transparent`}>{edu.degree}</h3>
+                  <p className="text-slate-300 text-sm font-medium mb-1">{edu.school}</p>
+                  <p className="text-slate-500 text-xs">{edu.year}</p>
+                </div>
+              </FadeIn>
+            ))}
           </div>
         </div>
       </section>
 
       {/* CONTACT */}
-      <section id="contact" className="text-center py-12 px-4">
-        <h3 className="text-2xl md:text-3xl font-semibold mb-4">Contact</h3>
+      <section id="contact" className="relative z-10 py-24 px-5 md:px-8 bg-white/[0.015] border-t border-white/5">
+        <div className="max-w-6xl mx-auto">
 
-        <p>
-          📧 <a href="mailto:shahaji.kokane.dev@gmail.com" className="text-blue-400">shahaji.kokane.dev@gmail.com</a>
-        </p>
+          <FadeIn>
+            <SectionLabel>Get in touch</SectionLabel>
+            <SectionTitle>Contact</SectionTitle>
+          </FadeIn>
 
-        <p className="mt-2">
-          🔗 <a href="https://linkedin.com/in/shahaji-kokane" target="_blank" className="text-purple-400">
-            LinkedIn Profile
-          </a>
-        </p>
+          <div className="grid md:grid-cols-2 gap-12 items-start">
 
-        <p className="mt-2">
-          💻 <a href="https://github.com/Developershaha" target="_blank" className="text-blue-400">
-            GitHub Profile
-          </a>
-        </p>
+            {/* LEFT SIDE */}
+            <FadeIn delay={0.1}>
+              <p className="text-slate-400 text-base leading-relaxed mb-8">
+                I'm open to <span className="text-white font-medium">full-time roles</span>,
+                freelance projects, and collaborations. Let's build something amazing together 🚀
+              </p>
 
-        <p className="mt-2">📱 +91 9049654647</p>
+              <div className="flex flex-col gap-4">
+                {[
+                  { icon: "📧", label: "Email", val: "shahaji.kokane.dev@gmail.com", href: "mailto:shahaji.kokane.dev@gmail.com", color: "hover:border-violet-500/40 hover:bg-violet-500/5 hover:text-violet-300" },
+                  { icon: "🔗", label: "LinkedIn", val: "linkedin.com/in/shahaji-kokane", href: "https://linkedin.com/in/shahaji-kokane", color: "hover:border-cyan-500/40 hover:bg-cyan-500/5 hover:text-cyan-300" },
+                  { icon: "💻", label: "GitHub", val: "github.com/Developershaha", href: "https://github.com/Developershaha", color: "hover:border-pink-500/40 hover:bg-pink-500/5 hover:text-pink-300" },
+                  { icon: "📱", label: "Phone", val: "+91 90496 54647", href: "tel:+919049654647", color: "hover:border-amber-500/40 hover:bg-amber-500/5 hover:text-amber-300" },
+                ].map(({ icon, label, val, href, color }, i) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target={href.startsWith("http") ? "_blank" : undefined}
+                    rel="noreferrer"
+                    className={`group flex items-center gap-4 p-4 rounded-xl border border-white/8 bg-white/[0.02] text-slate-400 text-sm font-medium transition-all duration-300 hover:translate-x-2 hover:shadow-lg ${color}`}
+                  >
+                    <span className="text-xl w-8 text-center flex-shrink-0 group-hover:scale-110 transition">
+                      {icon}
+                    </span>
+
+                    <div>
+                      <div className="text-slate-500 text-xs uppercase tracking-wider mb-0.5">
+                        {label}
+                      </div>
+                      <div className="group-hover:text-white transition">
+                        {val}
+                      </div>
+                    </div>
+
+                    {/* Arrow */}
+                    <span className="ml-auto opacity-0 group-hover:opacity-100 transition">
+                      →
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </FadeIn>
+
+            {/* RIGHT SIDE (NEW CTA CARD) */}
+            <FadeIn delay={0.2}>
+              <div className="relative rounded-2xl border border-white/8 bg-white/[0.02] p-8 overflow-hidden">
+
+                {/* Glow */}
+                <div className="absolute -top-20 -right-20 w-72 h-72 bg-violet-600/10 blur-[100px]" />
+
+                <h3 className="text-xl font-bold text-white mb-4">
+                  Let's Work Together 🤝
+                </h3>
+
+                <p className="text-slate-400 text-sm leading-relaxed mb-6">
+                  I’m currently available for new opportunities and exciting projects.
+                  If you have something in mind, feel free to reach out.
+                </p>
+
+                <div className="flex flex-col gap-3">
+                  <a
+                    href="mailto:shahaji.kokane.dev@gmail.com"
+                    className="w-full text-center py-3 rounded-xl font-semibold text-sm bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 transition-all duration-200 hover:scale-[1.02] hover:shadow-xl hover:shadow-violet-500/25"
+                  >
+                    Send Email
+                  </a>
+
+                  <a
+                    href="https://linkedin.com/in/shahaji-kokane"
+                    target="_blank"
+                    className="w-full text-center py-3 rounded-xl font-semibold text-sm border border-white/10 text-slate-300 hover:text-white hover:border-white/20 hover:bg-white/5 transition-all duration-200"
+                  >
+                    Connect on LinkedIn
+                  </a>
+                </div>
+
+              </div>
+            </FadeIn>
+
+          </div>
+        </div>
       </section>
-
       {/* FOOTER */}
-      <footer className="text-center py-6 text-gray-500 text-sm">
-        © {new Date().getFullYear()} Shahaji Kokane
+      <footer className="relative z-10 border-t border-white/5 py-8 px-5 md:px-8 text-center">
+        <p className="text-slate-600 text-sm">© {new Date().getFullYear()} <span className="text-slate-400 font-medium">Shahaji Kokane</span> · Full-Stack Developer · Pune, India</p>
       </footer>
     </div>
   );

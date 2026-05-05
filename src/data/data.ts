@@ -31,7 +31,7 @@ const PROJECTS = [
     glow: "hover:shadow-yellow-500/20",
     tag: "Frontend",
     tagColor: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
-    link: "https://github.com/Developershaha/EasyQuick-Painting-Services",
+    link: "https://www.easyquickpainting.in/",
   },
   {
     name: "StreamTube",
